@@ -4,19 +4,19 @@ from pathlib import Path
 
 def batch_convert_mp3_enhanced():
     """
-    增强版批量转换，包含更多功能和错误处理
+    Enhanced batch conversion with more features and error handling
     """
     current_dir = Path.cwd()
     mp3_files = list(current_dir.glob("*.mp3"))
     
-    # 排除已转换的文件（避免重复转换）
+    # Exclude already converted files (avoid duplicate conversion)
     mp3_files = [f for f in mp3_files if not f.name.endswith('_fixed.mp3')]
     
     if not mp3_files:
-        print("当前目录下未找到需要转换的MP3文件")
+        print("No MP3 files found for conversion in current directory")
         return
     
-    print(f"找到 {len(mp3_files)} 个需要转换的MP3文件")
+    print(f"Found {len(mp3_files)} MP3 files to convert")
     
     success_count = 0
     failed_files = []
@@ -25,13 +25,13 @@ def batch_convert_mp3_enhanced():
         try:
             output_file = mp3_file.with_name(f"{mp3_file.stem}_fixed.mp3")
             
-            print(f"[{i}/{len(mp3_files)}] 转换: {mp3_file.name}")
+            print(f"[{i}/{len(mp3_files)}] Converting: {mp3_file.name}")
             
-            # 使用FFmpeg进行转换
+            # Use FFmpeg for conversion
             command = [
                 'ffmpeg', '-i', str(mp3_file),
-                '-c:a', 'libmp3lame', '-b:a', '128k',
-                '-ar', '44100', '-ac', '1', '-y',
+                '-c:a', 'libmp3lame', '-b:a', '128k',  # MP3 codec with 128k bitrate
+                '-ar', '44100', '-ac', '1', '-y',      # 44.1kHz sample rate, mono
                 str(output_file)
             ]
             
@@ -39,31 +39,31 @@ def batch_convert_mp3_enhanced():
                 command, 
                 capture_output=True, 
                 text=True, 
-                timeout=300  # 5分钟超时
+                timeout=300  # 5-minute timeout
             )
             
             if result.returncode == 0:
-                # 验证输出文件是否存在且大小合理
+                # Verify output file exists and has reasonable size
                 if output_file.exists() and output_file.stat().st_size > 0:
-                    print(f"   ✓ 成功 ({output_file.stat().st_size / 1024 / 1024:.2f} MB)")
+                    print(f"   ✓ Success ({output_file.stat().st_size / 1024 / 1024:.2f} MB)")
                     success_count += 1
                 else:
-                    raise Exception("输出文件创建失败")
+                    raise Exception("Output file creation failed")
             else:
-                raise Exception(f"FFmpeg错误: {result.stderr}")
+                raise Exception(f"FFmpeg error: {result.stderr}")
                 
         except subprocess.TimeoutExpired:
-            print(f"   ✗ 超时")
+            print(f"   ✗ Timeout")
             failed_files.append(mp3_file.name)
         except Exception as e:
-            print(f"   ✗ 失败: {str(e)}")
+            print(f"   ✗ Failed: {str(e)}")
             failed_files.append(mp3_file.name)
     
-    # 输出总结
-    print(f"\n转换完成！")
-    print(f"成功: {success_count}/{len(mp3_files)}")
+    # Print summary
+    print(f"\nConversion completed!")
+    print(f"Successful: {success_count}/{len(mp3_files)}")
     if failed_files:
-        print(f"失败的文件: {', '.join(failed_files)}")
+        print(f"Failed files: {', '.join(failed_files)}")
 
 if __name__ == "__main__":
     batch_convert_mp3_enhanced()
